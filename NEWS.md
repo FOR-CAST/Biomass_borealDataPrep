@@ -2,6 +2,8 @@ Known issues: <https://github.com/PredictiveEcology/Biomass_borealDataPrep/issue
 
 # Biomass_borealDataPrep (development version)
 
+* `reqdPkgs` names forestInputs (>= 0.0.1.9005), the package that now holds the stand-age and disturbance-year code LandR re-exports, so a pipeline that fingerprints a module by its `reqdPkgs` re-runs it when only forestInputs changes. 0.0.1.9005 downloads CanLaD, Pre-CanLaD and kNN from NRCan's new host. This fork again leaves SpaDES.project out of `reqdPkgs`.
+
 * `ageDisturbanceSources = "all"` changes with LandR's rule: Pre-CanLaD (Landsat fire and harvest 1950-1984) for 1972-1984, Pre-CanLaD or NFDB before 1972; from 1985 CanLaD or NTEMS, or NFDB and NBAC agreeing where neither Landsat record saw the fire. From 1972, NFDB alone never counts. `ageDisturbanceSources` also takes record names (any of `"NFDB"`, `"NBAC"`, `"CanLaD"`, `"NTEMS"`, `"PreCanLaD"`). The default `"NFDB"` is unchanged. Needs LandR >= 1.2.0.9069.
 * New parameter `ageDisturbanceSources`. `"NFDB"` (default) is unchanged: stand age and biomass are reset in NFDB fire perimeters. `"all"` (opt in) resets them at the last stand-replacing fire or harvest from every record `LandR::prepInputsDisturbanceYear()` uses, currently NFDB, NBAC and CanLaD: from 1985 CanLaD (fire or harvest on at least half the pixel), 1972-1984 NFDB and NBAC agreeing, before 1972 NFDB. Needs LandR >= 1.2.0.9067.
 
