@@ -27,7 +27,7 @@ defineModule(sim, list(
     ## the stand-age and disturbance-year functions LandR re-exports live here: named so that a change
     ## to it alone re-runs this module where a pipeline fingerprints modules by reqdPkgs
     ## (0.0.1.9005: CanLaD, Pre-CanLaD and kNN from NRCan's new host)
-    "PredictiveEcology/forestInputs@development (>= 0.0.1.9005)",
+    "FOR-CAST/forestInputs@development (>= 0.0.1.9005)",
     "PredictiveEcology/pemisc@development"
   ),
   parameters = rbind(
