@@ -24,7 +24,7 @@ always_allow_html: true
 
 (ref:percent) %
 
-[![module-version-Badge](figures/moduleVersionBadge.png)](https://github.com/FOR-CAST/Biomass_borealDataPrep/commit/cccef4c3e9c393d060b8ea8d916ca0fb1a06cf80)
+[![module-version-Badge](figures/moduleVersionBadge.png)](https://github.com/FOR-CAST/Biomass_borealDataPrep/commit/dc85ecacaaadf3b9b08ef589f24ca109b2daa477)
 
 [![Issues-badge](figures/issuesBadge.png)](https://github.com/PredictiveEcology/Biomass_borealDataPrep/issues)
 
