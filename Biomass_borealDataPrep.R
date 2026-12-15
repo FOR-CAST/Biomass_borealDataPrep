@@ -24,8 +24,9 @@ defineModule(sim, list(
     "lme4", "merTools", "plyr", "qs2", "rasterVis", "Require", "sf", "terra", "tidyterra", "googledrive", "quickPlot",
     "reproducible (>= 2.1.0)", "SpaDES.core (>= 2.1.0)", "SpaDES.tools (>= 2.0.0)",
     "PredictiveEcology/LandR@development (>= 1.2.0.9069)", # makeAndCleanInitialCohortData(minSpeciesEcoregionShare), LandR#264; prepInputsFireYear(latestYear); prepInputs_CWIM(destinationPath), LandR#280; prepInputsDisturbanceYear(sources)
-    ## the stand-age and disturbance-year code LandR re-exports lives here; named so that a change
-    ## to it alone re-runs this module's stages (0.0.1.9005: CanLaD, Pre-CanLaD, kNN from NRCan's new host)
+    ## the stand-age and disturbance-year functions LandR re-exports live here: named so that a change
+    ## to it alone re-runs this module where a pipeline fingerprints modules by reqdPkgs
+    ## (0.0.1.9005: CanLaD, Pre-CanLaD and kNN from NRCan's new host)
     "PredictiveEcology/forestInputs@development (>= 0.0.1.9005)",
     "PredictiveEcology/pemisc@development"
   ),
