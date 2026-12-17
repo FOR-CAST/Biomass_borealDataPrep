@@ -1,6 +1,6 @@
 ---
 title: "LandR _Biomass_borealDataPrep_ Manual"
-date: "Last updated: 2026-12-15"
+date: "Last updated: 2026-12-17"
 output:
   bookdown::html_document2:
     toc: true
@@ -24,7 +24,7 @@ always_allow_html: true
 
 (ref:percent) %
 
-[![module-version-Badge](figures/moduleVersionBadge.png)](https://github.com/FOR-CAST/Biomass_borealDataPrep/commit/dc85ecacaaadf3b9b08ef589f24ca109b2daa477)
+[![module-version-Badge](figures/moduleVersionBadge.png)](https://github.com/FOR-CAST/Biomass_borealDataPrep/commit/02de70299a78e91fc9d8a7b86212449e6a750373)
 
 [![Issues-badge](figures/issuesBadge.png)](https://github.com/PredictiveEcology/Biomass_borealDataPrep/issues)
 
@@ -249,6 +249,11 @@ cover (`cover`) is looked for and solved in the following order:
     ## [[1]]
     ## lme4::lmer(log(age) ~ log(totalBiomass) * cover * speciesCode + 
     ##     (log(totalBiomass) | initialEcoregionCode))
+
+The model gives each cohort its own age, so the cohorts of one pixel can differ in age.
+Where the input `standAgeMap` has no age, the output `standAgeMap` gets one from the cohorts the pixel starts with, set by `P(sim)$standAgeMapWeight`.
+By default it is the age of the oldest cohort, since time since a stand-replacing fire is the age of the oldest cohort that regenerated after it; with `"biomass"` it is the biomass-weighted mean age of the cohorts.
+Cells with an input age keep it, and the filled cells are added to the map's `imputedPixID` attribute.
 
 Cohort biomass is then adjusted to reflect the different cover to biomass
 relationship of conifer and broadleaf species (see [Adjustment of initial
@@ -1234,6 +1239,15 @@ Of these parameters, the following are particularly important:
    <td style="text-align:left;"> TRUE </td>
   </tr>
   <tr>
+   <td style="text-align:left;"> standAgeMapWeight </td>
+   <td style="text-align:left;"> characte.... </td>
+   <td style="text-align:left;"> NA </td>
+   <td style="text-align:left;"> NA </td>
+   <td style="text-align:left;"> NA </td>
+   <td style="text-align:left;"> The age written into `standAgeMap` for a pixel whose input stand age is `NA` but that starts with cohorts. The cohorts' ages there are imputed (`imputeBadAgeModel`), one per cohort, and differ between the cohorts of a pixel. `NA` (default): the age of the oldest cohort, because time since a stand-replacing fire is the age of the oldest cohort that regenerated after it. `"biomass"`: the biomass-weighted mean age of the cohorts, rounded half up to whole years (the oldest cohort's age if none has biomass). Ages are taken before rounding to `pixelGroupAgeClass`, `B` as the cohorts start the simulation. `LandR::standAgeMapGenerator()` takes the same two values as its `weight` but floors the result to the decade; this does not. Cells with an input age are not changed. The filled cells are added to `standAgeMap`'s `imputedPixID` attribute. </td>
+   <td style="text-align:left;"> TRUE </td>
+  </tr>
+  <tr>
    <td style="text-align:left;"> stratumMinPixels </td>
    <td style="text-align:left;"> numeric </td>
    <td style="text-align:left;"> 100 </td>
@@ -1523,7 +1537,7 @@ The module produces the following outputs (Table
   <tr>
    <td style="text-align:left;"> standAgeMap </td>
    <td style="text-align:left;"> SpatRaster </td>
-   <td style="text-align:left;"> As the input object `standAgeMap`, but potentially cropped, projected, masked to match `rasterToMatch_biomassParam`. </td>
+   <td style="text-align:left;"> As the input object `standAgeMap`, but potentially cropped, projected, masked to match `rasterToMatch_biomassParam`. Cells with no input age whose pixel starts with cohorts get an age from those cohorts' imputed ages, and are added to its `imputedPixID` attribute; see `P(sim)$standAgeMapWeight`. </td>
   </tr>
   <tr>
    <td style="text-align:left;"> sufficientLight </td>
