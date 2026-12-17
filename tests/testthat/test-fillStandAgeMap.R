@@ -31,26 +31,34 @@ testCohorts <- function() {
 test_that("fillStandAgeMap() gives cells with no input age their oldest cohort's age by default", {
   sam <- testAgeMap(withr::local_tempdir())
   before <- terra::values(sam, mat = FALSE)
-  out <- expect_message(fillStandAgeMap(sam, testCohorts(), imputedPixID = c(5L, 7L)),
-                        "4 pixels with no input age .* oldest cohort.* 1 imputed pixel")
+  ## imputedPixID here is sim$imputedPixID: cell 5 has cohorts and an input age, cell 7 none
+  out <- expect_message(
+    fillStandAgeMap(sam, testCohorts(), imputedPixID = c(5L, 7L)),
+    paste("4 pixels with no input age take the age of the oldest cohort;",
+          "1 pixel in imputedPixID that has cohorts and an input age keeps it"),
+    fixed = TRUE
+  )
 
   expect_equal(terra::values(out, mat = FALSE), c(50, 75, 12, 7, 80, NA, 39, 20, 30, 40, 60, 70))
   expect_true(terra::compareGeom(out, sam, stopOnError = FALSE))
   expect_identical(terra::datatype(out), terra::datatype(sam))
-  expect_identical(attr(out, "imputedPixID"), c(5L, 7L))
+  ## the filled cells are marked imputed, once each
+  expect_setequal(attr(out, "imputedPixID"), c(2L, 3L, 4L, 5L, 7L))
+  expect_false(anyDuplicated(attr(out, "imputedPixID")) > 0)
   ## the input raster is not modified
   expect_identical(terra::values(sam, mat = FALSE), before)
+  expect_identical(attr(sam, "imputedPixID"), c(5L, 7L))
 })
 
 test_that("fillStandAgeMap(weight = \"biomass\") gives the biomass-weighted mean age, in whole years", {
   sam <- testAgeMap(withr::local_tempdir())
   out <- expect_message(fillStandAgeMap(sam, testCohorts(), weight = "biomass"),
-                        "4 pixels with no input age .* biomass-weighted")
+                        "4 pixels with no input age take the biomass-weighted mean age", fixed = TRUE)
   ## pixel 4's cohorts have no biomass: the oldest cohort's age
   expected <- c(50, 41, 12, 7, 80, NA, 35, 20, 30, 40, 60, 70)
   expect_equal(terra::values(out, mat = FALSE), expected)
   expect_identical(terra::datatype(out), terra::datatype(sam))
-  expect_identical(attr(out, "imputedPixID"), c(5L, 7L))
+  expect_setequal(attr(out, "imputedPixID"), c(2L, 3L, 4L, 5L, 7L))
   ## case does not matter, as in LandR::standAgeMapGenerator()
   out2 <- suppressMessages(fillStandAgeMap(sam, testCohorts(), weight = "Biomass"))
   expect_equal(terra::values(out2, mat = FALSE), expected)
@@ -72,9 +80,12 @@ test_that("checkStandAgeMapWeight() takes NA or \"biomass\" and stops on anythin
 test_that("fillStandAgeMap() leaves the map as it is when no cell needs an age", {
   sam <- testAgeMap(withr::local_tempdir())
   cohorts <- data.table::data.table(pixelIndex = c(1L, 5L, 8L), age = c(50L, 20L, 10L))
-  out <- suppressMessages(fillStandAgeMap(sam, cohorts))
+  out <- expect_message(fillStandAgeMap(sam, cohorts), "0 pixels with no input age take", fixed = TRUE)
   expect_identical(terra::values(out, mat = FALSE), terra::values(sam, mat = FALSE))
   expect_identical(attr(out, "imputedPixID"), c(5L, 7L))
+  ## one pixel: singular
+  expect_message(fillStandAgeMap(sam, data.table::data.table(pixelIndex = 2L, age = 5L)),
+                 "1 pixel with no input age takes", fixed = TRUE)
 })
 
 ## rasterToMatch_biomassParam is 6 x 10 cells; rasterToMatch is the 4 x 5 window in its rows 2-5
@@ -97,6 +108,8 @@ test_that("fillStandAgeMap() maps renumbered pixels back to standAgeMap's cells"
   expect_identical(v[c(13, 17, 24)], c(40, NA, 9))
   ## every other cell is unchanged, including the cells the new indices name on this grid
   expect_identical(v[-c(13, 17, 24)], rep(100, terra::ncell(bp) - 3))
+  ## the filled cells are marked by their cell numbers on this grid, not the cohorts' indices
+  expect_setequal(attr(out, "imputedPixID"), c(13, 24))
 
   expect_error(fillStandAgeMap(bp, data.table::data.table(pixelIndex = 99L, age = 1L),
                                pixelIndexMap = map),
@@ -127,6 +140,8 @@ test_that("createBiomass_coreInputs() fills standAgeMap from the cohort ages bef
   expect_lt(at("checkStandAgeMapWeight(P(sim)$standAgeMapWeight)"), at("makePixelTable("))
 
   md <- SpaDES.core::moduleMetadata(module = moduleName, path = modulePath)
-  expect_identical(md$parameters$default[[match("standAgeMapWeight", md$parameters$paramName)]],
-                   NA_character_)
+  i <- match("standAgeMapWeight", md$parameters$paramName)
+  expect_identical(md$parameters$default[[i]], NA_character_)
+  ## a plain NA from a user passes SpaDES.core's class check
+  expect_identical(md$parameters$paramClass[[i]], c("character", "logical"))
 })

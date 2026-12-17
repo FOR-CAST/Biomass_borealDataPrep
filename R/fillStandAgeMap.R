@@ -28,10 +28,11 @@ checkStandAgeMapWeight <- function(weight) {
 #'   oldest cohort's age if no cohort has biomass.
 #'
 #' `LandR::standAgeMapGenerator()` takes the same two values but floors its result to the decade;
-#' this does not. Cells with an input age, and cells with no cohorts, are not changed.
+#' this does not. Cells with an input age, and cells with no cohorts, are not changed. The filled
+#' cells are added to the map's `imputedPixID` attribute.
 #'
-#' @param standAgeMap `SpatRaster` on the `rasterToMatch_biomassParam` grid. Its grid, datatype
-#'   and `imputedPixID` attribute are kept.
+#' @param standAgeMap `SpatRaster` on the `rasterToMatch_biomassParam` grid, whose
+#'   `imputedPixID` attribute holds cell numbers of that grid. Its grid and datatype are kept.
 #' @param cohorts `data.table` with one row per cohort the simulation starts with: `pixelIndex`,
 #'   `age` (before rounding to `pixelGroupAgeClass`) and, for `weight = "biomass"`, `B`.
 #' @param weight See `checkStandAgeMapWeight()`.
@@ -39,8 +40,9 @@ checkStandAgeMapWeight <- function(weight) {
 #'   `data.table` with columns `pixelIndex` (on `rasterToMatch_biomassParam`) and
 #'   `newPixelIndex` (on `rasterToMatch`), as built when subsetting to `studyArea`; see
 #'   `inFirePerimeters()`.
-#' @param imputedPixID optional pixel IDs on the `cohorts` grid, only to report how many of them
-#'   have an input age (those are left as they are).
+#' @param imputedPixID optional pixel IDs on the `cohorts` grid (`sim$imputedPixID`: pixels with
+#'   any imputation, not only of age), only to report how many of them have cohorts and an input
+#'   age; those are left as they are.
 #'
 #' @return `standAgeMap` with the filled cells.
 #' @noRd
@@ -66,18 +68,26 @@ fillStandAgeMap <- function(standAgeMap, cohorts, weight = NA_character_, pixelI
       stop("fillStandAgeMap(): some pixelIndex values are not in pixelIndexMap$newPixelIndex")
     }
   }
-  inputAge <- terra::values(standAgeMap, mat = FALSE)[cells]
+  ## only these cells are read, not the whole map
+  inputAge <- if (length(cells)) terra::extract(standAgeMap, cells)[[1]] else numeric(0)
   toFill <- is.na(inputAge) & !is.na(pixAge$age)
 
+  nPix <- function(n, one, many) paste(n, if (n == 1) one else many)
+  nFill <- sum(toFill)
   nKept <- sum(pixAge$pixelIndex %in% imputedPixID & !is.na(inputAge))
   message(cli::col_blue(
-    "  standAgeMap: ", sum(toFill), " pixels with no input age take ",
-    if (is.na(weight)) "the age of their oldest cohort" else "the biomass-weighted mean age of their cohorts",
-    if (!is.null(imputedPixID)) paste0("; ", nKept, " imputed pixels with an input age keep it")
+    "  standAgeMap: ",
+    nPix(nFill, "pixel with no input age takes", "pixels with no input age take"), " ",
+    if (is.na(weight)) "the age of the oldest cohort" else "the biomass-weighted mean age of the cohorts",
+    if (!is.null(imputedPixID)) {
+      paste0("; ", nPix(nKept, "pixel in imputedPixID that has cohorts and an input age keeps it",
+                        "pixels in imputedPixID that have cohorts and an input age keep it"))
+    }
   ))
 
-  if (any(toFill)) {
-    imputedPixIDAttr <- attr(standAgeMap, "imputedPixID")
+  if (nFill > 0) {
+    ## the attribute is on this map's grid: `cells`, not the cohorts' pixelIndex
+    imputedPixIDAttr <- unique(c(attr(standAgeMap, "imputedPixID"), cells[toFill]))
     standAgeMap[cells[toFill]] <- pixAge$age[toFill]
     attr(standAgeMap, "imputedPixID") <- imputedPixIDAttr
   }
